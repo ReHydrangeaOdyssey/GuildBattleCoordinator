@@ -1,4 +1,4 @@
-use super::Coordinator;
+use super::super::Coordinator;
 use crate::{protocol::game::privateapi::*, rpc::Failure};
 
 impl Coordinator {

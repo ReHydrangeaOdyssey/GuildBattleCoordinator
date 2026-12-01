@@ -1,3 +1,5 @@
+mod scheduling;
+
 use crate::{protocol::game::privateapi::ScheduledGuildBattle, rpc::Failure};
 const MULTIPLIER: u64 = 6_364_136_223_846_793_005;
 const INCREMENT: u64 = 1_442_695_040_888_963_407;

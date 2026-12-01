@@ -1,6 +1,5 @@
 mod capacity;
 pub mod matching;
-mod scheduling;
 use capacity::compare;
 
 use crate::{
