@@ -1,4 +1,5 @@
 mod capacity;
+pub mod matching;
 use capacity::compare;
 
 use crate::{

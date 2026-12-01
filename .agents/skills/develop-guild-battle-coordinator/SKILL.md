@@ -11,10 +11,10 @@ description: GuildBattleCoordinatorのマッチング・割当・EndpointSlice�
 
 Specifications/design/server/ 配下の guild_battle_coordinator.md、guild_battle_lifecycle.md と design/system/api_transport.md・api_request_validation.md を対象機能に応じて読む。通信型を変更するときはSpecificationsのprotoと各利用側のコピー・生成設定を照合する。
 
-- `matching.rs` のPCG・seed・並べ替え・Battle ID生成は決定的であることが必要。時刻単位とJSTの日付を区別する。
-- `coordinator.rs` のマッチングでは所属ロック後に候補を再取得し、DB上の既存対戦を優先する。0人除外一覧の保存と終了時の解除を維持する。
+- `src/coordinator/matching.rs` のPCG・seed・並べ替え・Battle ID生成は決定的であることが必要。時刻単位とJSTの日付を区別する。
+- `src/coordinator/mod.rs` のマッチングでは所属ロック後に候補を再取得し、DB上の既存対戦を優先する。0人除外一覧の保存と終了時の解除を維持する。
 - 容量比較は空きthread数、使用率、LastAssignedAt、Instance IDの仕様順。割当直後の予約をローカル容量に反映し、Preload応答の受付集合を確認する。
-- `discovery.rs` のInstance IDはEndpointSliceのPod UID。Discovery失敗を全Pod消失と扱わない。不在継続による割当解除はscheduledだけに適用する。
+- `src/discovery/mod.rs` のInstance IDはEndpointSliceのPod UID。Discovery失敗を全Pod消失と扱わない。不在継続による割当解除はscheduledだけに適用する。
 - 再起動時もDBのscheduledを再調整する。in_progress/resolvingを再割当しない。
 - Scale-out ControllerとBotの通知契約は未接続。CoordinatorからDeploymentのreplicasを直接変更する機能を追加しない。
 
