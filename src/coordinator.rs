@@ -1,3 +1,6 @@
+mod capacity;
+use capacity::compare;
+
 use crate::{
     protocol::game::privateapi::*,
     rpc::{self, Failure},
@@ -18,11 +21,6 @@ pub struct Coordinator {
     missing_since: BTreeMap<String, Instant>,
     last_assigned: BTreeMap<String, u64>,
     pub missing_grace: Duration,
-}
-struct Candidate {
-    endpoint: Endpoint,
-    capacity: GetGameServerCapacityResponse,
-    last: u64,
 }
 impl Coordinator {
     pub fn new(client: reqwest::Client, private_url: String) -> Self {
@@ -169,48 +167,6 @@ impl Coordinator {
         }
         Ok(unassigned)
     }
-    async fn capacities(
-        &self,
-        endpoints: &[Endpoint],
-        blocked: &BTreeSet<String>,
-    ) -> Vec<Candidate> {
-        let mut candidates = Vec::new();
-        for endpoint in endpoints
-            .iter()
-            .filter(|e| e.ready && !blocked.contains(&e.instance_id))
-        {
-            let capacity: Result<GetGameServerCapacityResponse, _> = rpc::call(
-                &self.client,
-                &endpoint.url,
-                "/v1/control/GetGameServerCapacity",
-                GetGameServerCapacityRequest {},
-                None,
-                None,
-            )
-            .await;
-            if let Ok(capacity) = capacity {
-                if capacity.game_server_instance_id != endpoint.instance_id
-                    || !capacity.accept_new_guild_battle
-                    || capacity.available_guild_battle_count == 0
-                    || capacity.total_guild_battle_thread_count == 0
-                    || capacity.available_guild_battle_thread_count
-                        > capacity.total_guild_battle_thread_count
-                {
-                    continue;
-                }
-                candidates.push(Candidate {
-                    endpoint: endpoint.clone(),
-                    capacity,
-                    last: self
-                        .last_assigned
-                        .get(&endpoint.instance_id)
-                        .copied()
-                        .unwrap_or(0),
-                });
-            }
-        }
-        candidates
-    }
     pub async fn match_slot(
         &self,
         target_date: u64,
@@ -337,21 +293,4 @@ impl Coordinator {
             .await?;
         Ok(())
     }
-}
-fn compare(a: &Candidate, b: &Candidate) -> std::cmp::Ordering {
-    let a_cap = &a.capacity;
-    let b_cap = &b.capacity;
-    // Compare occupied/total without float rounding: a.occupied * b.total versus b.occupied * a.total.
-    let a_use = u64::from(
-        a_cap.total_guild_battle_thread_count - a_cap.available_guild_battle_thread_count,
-    ) * u64::from(b_cap.total_guild_battle_thread_count);
-    let b_use = u64::from(
-        b_cap.total_guild_battle_thread_count - b_cap.available_guild_battle_thread_count,
-    ) * u64::from(a_cap.total_guild_battle_thread_count);
-    b_cap
-        .available_guild_battle_thread_count
-        .cmp(&a_cap.available_guild_battle_thread_count)
-        .then(a_use.cmp(&b_use))
-        .then(a.last.cmp(&b.last))
-        .then(a.endpoint.instance_id.cmp(&b.endpoint.instance_id))
 }
