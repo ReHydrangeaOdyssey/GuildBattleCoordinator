@@ -468,6 +468,12 @@ message SkillTemporaryEffectState {
   uint32 remaining_turns = 3; // 発動ターンを第1ターンとし10ターン目終了で失効。有効な間、同じAbilityEffectIDの再付与では変更しない。
 }
 
+message SkillSpecialEffectState {
+  uint32 source_skill_id = 1;
+  string code = 2;
+  optional uint32 remaining_turns = 3; // 1..20 for timed effects; unset for one-hit nullification.
+}
+
 message CharacterBattle {
   uint32 id = 1; // キャラクターID. 論理型CharacterID.
   CharacterAttribute attribute = 2; // キャラクター属性.
@@ -486,6 +492,8 @@ message CharacterBattle {
   repeated SkillTemporaryEffectState skill_temporary_effects = 15; // Skillから付与された一時効果。Quest Wave間で継続。
   repeated SkillNextAttackDamageState skill_next_attack_damage = 16; // 次回攻撃時に消費する補正。Quest Wave間で継続。
   SkillBattleState uf_skill_state = 17; // UF所持者だけ存在する追加状態。通常skill_stateと発動回数を分離。メッセージ未設定はUFなし。
+  repeated AbilityEffectID skill_reaction_used_effects = 18;
+  repeated SkillSpecialEffectState skill_special_effects = 19;
 }
 
 message HitPoints {
